@@ -6,8 +6,8 @@ const HOST = process.env.HOST;
 const APP_NAME = process.env.APP_NAME;
 
 async function startServer() {
-    if (!process.env.JWT_SECRET || process.env.JWT_SECRET === 'cambia-esta-clave') {
-        console.error('Define un JWT_SECRET propio en el archivo .env antes de iniciar el servidor');
+    if (!process.env.JWT_SECRET || process.env.JWT_SECRET === 'change-this-secret') {
+        console.error('Set your own JWT_SECRET in the .env file before starting the server');
         process.exit(1);
     }
 

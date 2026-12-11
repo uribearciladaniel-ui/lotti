@@ -8,10 +8,10 @@ export default defineConfig({
   server: {
     proxy: {
       '/auth': API,
-      '/servicios': API,
-      '/clientes': API,
-      '/horarios': API,
-      '/citas': API,
+      '/services': API,
+      '/clients': API,
+      '/slots': API,
+      '/appointments': API,
     },
   },
 })

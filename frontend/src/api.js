@@ -1,31 +1,31 @@
-export async function api(ruta, metodo = 'GET', body) {
-  // Sesión de la administradora o, si no hay, la del cliente registrado
-  const tokenAdmin = localStorage.getItem('token')
-  const token = tokenAdmin || localStorage.getItem('tokenCliente')
+export async function api(path, method = 'GET', body) {
+  // The admin session if there is one, otherwise the registered client's session
+  const adminToken = localStorage.getItem('token')
+  const token = adminToken || localStorage.getItem('clientToken')
 
-  const opciones = {
-    method: metodo,
+  const options = {
+    method,
     headers: { 'Content-Type': 'application/json' },
   }
 
   if (token) {
-    opciones.headers.Authorization = `Bearer ${token}`
+    options.headers.Authorization = `Bearer ${token}`
   }
 
   if (body) {
-    opciones.body = JSON.stringify(body)
+    options.body = JSON.stringify(body)
   }
 
-  const res = await fetch(ruta, opciones)
+  const res = await fetch(path, options)
   const json = await res.json()
 
   if (res.status === 401 && token) {
-    if (tokenAdmin) {
+    if (adminToken) {
       localStorage.removeItem('token')
-      localStorage.removeItem('usuario')
+      localStorage.removeItem('user')
     } else {
-      localStorage.removeItem('tokenCliente')
-      localStorage.removeItem('cliente')
+      localStorage.removeItem('clientToken')
+      localStorage.removeItem('client')
     }
     window.location.reload()
   }

@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "nodemon --env-file=.env src/server.js",
     "start": "node --env-file=.env src/server.js",
-    "crear-admin": "node --env-file=.env src/scripts/crearAdmin.js"
+    "create-admin": "node --env-file=.env src/scripts/createAdmin.js",
+    "migrate": "node --env-file=.env src/scripts/migrateToEnglish.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

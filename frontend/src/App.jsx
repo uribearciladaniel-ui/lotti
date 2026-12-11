@@ -1,77 +1,77 @@
 import { useState } from 'react'
-import Catalogo from './pages/catalogo'
-import Agendar from './pages/agendar'
-import MisCitas from './pages/misCitas'
-import Panel from './pages/panel'
-import { Hoja } from './components/iconos'
+import Catalog from './pages/Catalog'
+import Book from './pages/Book'
+import MyAppointments from './pages/MyAppointments'
+import Panel from './pages/Panel'
+import { Leaf } from './components/Icons'
 
-const paginas = {
-  catalogo: 'Catálogo',
-  misCitas: 'Mis citas',
-  panel: 'Panel',
+const pages = {
+  catalog: 'Services',
+  myAppointments: 'My appointments',
+  panel: 'Admin',
 }
 
-function clienteGuardado() {
-  const cliente = localStorage.getItem('cliente')
-  return cliente && localStorage.getItem('tokenCliente') ? JSON.parse(cliente) : null
+function savedClient() {
+  const client = localStorage.getItem('client')
+  return client && localStorage.getItem('clientToken') ? JSON.parse(client) : null
 }
 
 function App() {
-  const [actual, setActual] = useState('catalogo')
-  const [cliente, setCliente] = useState(clienteGuardado)
-  const [servicioElegido, setServicioElegido] = useState('')
+  const [current, setCurrent] = useState('catalog')
+  const [client, setClient] = useState(savedClient)
+  const [chosenService, setChosenService] = useState('')
 
-  function guardarCliente(datos) {
-    if (datos) {
-      localStorage.setItem('cliente', JSON.stringify(datos))
+  function saveClient(data) {
+    if (data) {
+      localStorage.setItem('client', JSON.stringify(data))
     } else {
-      localStorage.removeItem('cliente')
-      localStorage.removeItem('tokenCliente')
+      localStorage.removeItem('client')
+      localStorage.removeItem('clientToken')
     }
-    setCliente(datos)
+    setClient(data)
   }
 
-  function agendarServicio(id = '') {
-    setServicioElegido(id)
-    setActual('agendar')
+  function bookService(id = '') {
+    setChosenService(id)
+    setCurrent('book')
   }
 
   return (
     <>
-      <header className="encabezado">
-        <div className="contenedor barra">
-          <button className="marca" onClick={() => setActual('catalogo')}>
-            <Hoja />
+      <header className="header">
+        <div className="container bar">
+          <button className="brand" onClick={() => setCurrent('catalog')}>
+            <Leaf />
             Lotti
           </button>
           <nav className="menu">
-            {Object.entries(paginas).map(([clave, titulo]) => (
+            {Object.entries(pages).map(([key, title]) => (
               <button
-                key={clave}
-                className={actual === clave ? 'activo' : ''}
-                onClick={() => setActual(clave)}
+                key={key}
+                className={current === key ? 'active' : ''}
+                onClick={() => setCurrent(key)}
               >
-                {titulo}
+                {title}
               </button>
             ))}
-            <button className="agendar" onClick={() => agendarServicio()}>Agendar cita</button>
+            <button className="book" onClick={() => bookService()}>Book an appointment</button>
           </nav>
         </div>
       </header>
 
-      <main className="contenedor contenido">
-        {actual === 'catalogo' && <Catalogo alAgendar={agendarServicio} />}
-        {actual === 'agendar' && (
-          <Agendar
-            key={servicioElegido}
-            cliente={cliente}
-            alRegistrar={guardarCliente}
-            servicioInicial={servicioElegido}
-            alAgendar={() => setActual('misCitas')}
+      <main className="container content">
+        {current === 'catalog' && <Catalog onBook={bookService} />}
+        {current === 'book' && (
+          <Book
+            key={chosenService}
+            client={client}
+            onSignup={saveClient}
+            initialService={chosenService}
+            onBooked={() => setCurrent('myAppointments')}
           />
         )}
-        {actual === 'misCitas' && <MisCitas cliente={cliente} alCambiarCliente={guardarCliente} />}
-        {actual === 'panel' && <Panel />}
+        {current === 'myAppointments' && <MyAppointments client={client} onClientChange={saveClient} />}
+        {current === 'panel' && <Panel />}
       </main>
     </>
   )
