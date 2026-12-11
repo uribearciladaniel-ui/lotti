@@ -6,13 +6,14 @@ import {
     actualizarCliente,
     eliminarCliente
 } from './clientes.controller.js';
+import { verificarAutenticacion } from '../usuarios/usuarios.middleware.js';
 
 const router = Router();
 
-router.get('/', listadoClientes);
-router.get('/:id', obtenerClientePorId);
+router.get('/', verificarAutenticacion, listadoClientes);
+router.get('/:id', verificarAutenticacion, obtenerClientePorId);
 router.post('/', crearCliente);
 router.put('/:id', actualizarCliente);
-router.delete('/:id', eliminarCliente);
+router.delete('/:id', verificarAutenticacion, eliminarCliente);
 
 export default router;

@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { formatoFecha, formatoPrecio } from '../formato'
+import { formatoFecha, formatoPrecio, partesFecha, fechaHoy } from '../formato'
+import { exito, error } from '../avisos'
+import Aviso from '../components/aviso'
+import Modal from '../components/modal'
 import Registro from '../components/registro'
 import FormularioCita from '../components/formularioCita'
+import { Reloj, Persona } from '../components/iconos'
 
 function MisCitas({ cliente, alCambiarCliente }) {
   const [citas, setCitas] = useState([])
@@ -10,7 +14,7 @@ function MisCitas({ cliente, alCambiarCliente }) {
   const [horarios, setHorarios] = useState([])
   const [datos, setDatos] = useState(cliente)
   const [reprogramando, setReprogramando] = useState(null)
-  const [mensaje, setMensaje] = useState('')
+  const [aviso, setAviso] = useState(null)
 
   async function cargar() {
     try {
@@ -22,8 +26,8 @@ function MisCitas({ cliente, alCambiarCliente }) {
       setCitas(listaCitas)
       setServicios(listaServicios)
       setHorarios(listaHorarios)
-    } catch (error) {
-      setMensaje(error.message)
+    } catch (e) {
+      setAviso(error(e.message))
     }
   }
 
@@ -50,9 +54,9 @@ function MisCitas({ cliente, alCambiarCliente }) {
         correo: datos.correo,
       })
       alCambiarCliente(actualizado)
-      setMensaje('Datos actualizados')
-    } catch (error) {
-      setMensaje(error.message)
+      setAviso(exito('Tus datos se actualizaron'))
+    } catch (err) {
+      setAviso(error(err.message))
     }
   }
 
@@ -60,45 +64,93 @@ function MisCitas({ cliente, alCambiarCliente }) {
     try {
       await api(`/citas/${reprogramando._id}`, 'PUT', form)
       setReprogramando(null)
-      setMensaje('Cita reprogramada')
+      setAviso(exito('Tu cita fue reprogramada'))
       cargar()
-    } catch (error) {
-      setMensaje(error.message)
+    } catch (e) {
+      setAviso(error(e.message))
     }
   }
 
   async function cancelar(id) {
-    if (!confirm('¿Cancelar esta cita?')) return
+    if (!confirm('¿Seguro que quieres cancelar esta cita?')) return
     try {
       await api(`/citas/${id}`, 'DELETE')
-      setMensaje('Cita cancelada')
+      setAviso(exito('Tu cita fue cancelada'))
       cargar()
-    } catch (error) {
-      setMensaje(error.message)
+    } catch (e) {
+      setAviso(error(e.message))
     }
   }
 
+  const hoy = fechaHoy()
+
   return (
     <section>
-      <div className="tarjeta">
-        <h2>Mis datos</h2>
-        <form onSubmit={guardarDatos}>
-          <input name="nombre" placeholder="Nombre" value={datos.nombre} onChange={cambiar} />
-          <input name="telefono" placeholder="Teléfono" value={datos.telefono} onChange={cambiar} />
-          <input name="correo" type="email" placeholder="Correo" value={datos.correo} onChange={cambiar} />
-          <button type="submit">Guardar</button>
-          <button type="button" onClick={() => alCambiarCliente(null)}>Salir</button>
-        </form>
+      <div className="titulo-seccion">
+        <span className="etiqueta">Hola, {cliente.nombre}</span>
+        <h2>Mis citas</h2>
       </div>
 
-      {mensaje && <p className="mensaje">{mensaje}</p>}
+      <Aviso aviso={aviso} alCerrar={() => setAviso(null)} />
 
-      <div className="tarjeta">
-        <h2>Mis citas</h2>
+      <div className="dos-columnas">
+        <div className="lista-citas">
+          {citas.length === 0 && <div className="tarjeta vacio">No tienes citas agendadas.</div>}
 
-        {reprogramando && (
+          {citas.map((c) => {
+            const { dia, mes, semana } = partesFecha(c.fecha)
+            const pasada = c.fecha < hoy
+            return (
+              <article key={c._id} className={`cita ${pasada ? 'pasada' : ''}`}>
+                <div className="hoja-calendario">
+                  <small>{semana}</small>
+                  <strong>{dia}</strong>
+                  <small>{mes}</small>
+                </div>
+                <div className="cita-info">
+                  <h3>{c.servicio_id?.nombre ?? 'Servicio eliminado'}</h3>
+                  <p>
+                    <Reloj /> {c.hora} · {formatoFecha(c.fecha)}
+                  </p>
+                  {c.servicio_id && (
+                    <p className="secundario-texto">
+                      {c.servicio_id.duracion} min · {formatoPrecio(c.servicio_id.precio)}
+                    </p>
+                  )}
+                </div>
+                <div className="acciones">
+                  <button className="secundario" onClick={() => setReprogramando(c)}>Reprogramar</button>
+                  <button className="peligro" onClick={() => cancelar(c._id)}>Cancelar</button>
+                </div>
+              </article>
+            )
+          })}
+        </div>
+
+        <aside className="tarjeta">
+          <h3 className="con-icono"><Persona /> Mis datos</h3>
+          <form className="campos" onSubmit={guardarDatos}>
+            <label>
+              Nombre
+              <input name="nombre" value={datos.nombre} onChange={cambiar} />
+            </label>
+            <label>
+              Teléfono
+              <input name="telefono" value={datos.telefono} onChange={cambiar} />
+            </label>
+            <label>
+              Correo
+              <input name="correo" type="email" value={datos.correo} onChange={cambiar} />
+            </label>
+            <button type="submit" className="ancho">Guardar cambios</button>
+            <button type="button" className="enlace" onClick={() => alCambiarCliente(null)}>No soy {cliente.nombre}</button>
+          </form>
+        </aside>
+      </div>
+
+      {reprogramando && (
+        <Modal titulo="Reprogramar cita" alCerrar={() => setReprogramando(null)}>
           <FormularioCita
-            key={reprogramando._id}
             servicios={servicios}
             horarios={[...horarios, { fecha: reprogramando.fecha, hora: reprogramando.hora }]}
             inicial={{
@@ -106,42 +158,12 @@ function MisCitas({ cliente, alCambiarCliente }) {
               fecha: reprogramando.fecha,
               hora: reprogramando.hora,
             }}
-            textoBoton="Reprogramar"
+            textoBoton="Guardar cambios"
             alGuardar={reprogramar}
             alCancelar={() => setReprogramando(null)}
           />
-        )}
-
-        {citas.length === 0 ? (
-          <p className="descripcion">No tienes citas agendadas.</p>
-        ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>Fecha</th>
-                <th>Hora</th>
-                <th>Servicio</th>
-                <th>Precio</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {citas.map((c) => (
-                <tr key={c._id}>
-                  <td>{formatoFecha(c.fecha)}</td>
-                  <td>{c.hora}</td>
-                  <td>{c.servicio_id?.nombre ?? 'Sin servicio'}</td>
-                  <td>{c.servicio_id ? formatoPrecio(c.servicio_id.precio) : ''}</td>
-                  <td>
-                    <button onClick={() => setReprogramando(c)}>Reprogramar</button>
-                    <button className="eliminar" onClick={() => cancelar(c._id)}>Cancelar</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+        </Modal>
+      )}
     </section>
   )
 }

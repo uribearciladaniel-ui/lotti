@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../api'
 import { formatoPrecio } from '../../formato'
+import { exito, error } from '../../avisos'
+import Aviso from '../../components/aviso'
 
 const formVacio = {
   nombre: '',
@@ -13,13 +15,13 @@ function Servicios() {
   const [servicios, setServicios] = useState([])
   const [form, setForm] = useState(formVacio)
   const [editandoId, setEditandoId] = useState(null)
-  const [mensaje, setMensaje] = useState('')
+  const [aviso, setAviso] = useState(null)
 
   async function cargar() {
     try {
       setServicios(await api('/servicios'))
-    } catch (error) {
-      setMensaje(error.message)
+    } catch (e) {
+      setAviso(error(e.message))
     }
   }
 
@@ -36,15 +38,15 @@ function Servicios() {
     try {
       if (editandoId) {
         await api(`/servicios/${editandoId}`, 'PUT', form)
-        setMensaje('Servicio actualizado')
+        setAviso(exito('Servicio actualizado'))
       } else {
         await api('/servicios', 'POST', form)
-        setMensaje('Servicio creado')
+        setAviso(exito('Servicio creado'))
       }
       cancelar()
       cargar()
-    } catch (error) {
-      setMensaje(error.message)
+    } catch (err) {
+      setAviso(error(err.message))
     }
   }
 
@@ -67,52 +69,79 @@ function Servicios() {
     if (!confirm('¿Eliminar este servicio?')) return
     try {
       await api(`/servicios/${id}`, 'DELETE')
-      setMensaje('Servicio eliminado')
+      setAviso(exito('Servicio eliminado'))
       cargar()
-    } catch (error) {
-      setMensaje(error.message)
+    } catch (e) {
+      setAviso(error(e.message))
     }
   }
 
   return (
-    <div>
-      <form onSubmit={guardar}>
-        <input name="nombre" placeholder="Nombre del masaje" value={form.nombre} onChange={cambiar} />
-        <input name="duracion" type="number" min="1" placeholder="Duración (min)" value={form.duracion} onChange={cambiar} />
-        <input name="precio" type="number" min="0" placeholder="Precio" value={form.precio} onChange={cambiar} />
-        <textarea name="descripcion" placeholder="Descripción" value={form.descripcion} onChange={cambiar} />
-        <button type="submit">{editandoId ? 'Actualizar' : 'Crear'}</button>
-        {editandoId && <button type="button" onClick={cancelar}>Cancelar</button>}
+    <>
+      <div className="titulo-seccion">
+        <h2>Servicios</h2>
+        <p>Los masajes que aparecen en el catálogo.</p>
+      </div>
+
+      <Aviso aviso={aviso} alCerrar={() => setAviso(null)} />
+
+      <form className="tarjeta campos rejilla" onSubmit={guardar}>
+        <h3 className="completo">{editandoId ? 'Editar servicio' : 'Nuevo servicio'}</h3>
+        <label className="completo">
+          Nombre
+          <input name="nombre" placeholder="Masaje relajante" value={form.nombre} onChange={cambiar} />
+        </label>
+        <label>
+          Duración (minutos)
+          <input name="duracion" type="number" min="1" placeholder="60" value={form.duracion} onChange={cambiar} />
+        </label>
+        <label>
+          Precio
+          <input name="precio" type="number" min="0" placeholder="80000" value={form.precio} onChange={cambiar} />
+        </label>
+        <label className="completo">
+          Descripción
+          <textarea name="descripcion" placeholder="Qué incluye y para quién es" value={form.descripcion} onChange={cambiar} />
+        </label>
+        <div className="acciones completo derecha">
+          {editandoId && <button type="button" className="secundario" onClick={cancelar}>Cancelar</button>}
+          <button type="submit">{editandoId ? 'Guardar cambios' : 'Crear servicio'}</button>
+        </div>
       </form>
 
-      {mensaje && <p className="mensaje">{mensaje}</p>}
-
-      <table>
-        <thead>
-          <tr>
-            <th>Nombre</th>
-            <th>Descripción</th>
-            <th>Duración</th>
-            <th>Precio</th>
-            <th>Acciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          {servicios.map((s) => (
-            <tr key={s._id}>
-              <td>{s.nombre}</td>
-              <td>{s.descripcion}</td>
-              <td>{s.duracion} min</td>
-              <td>{formatoPrecio(s.precio)}</td>
-              <td>
-                <button onClick={() => editar(s)}>Editar</button>
-                <button className="eliminar" onClick={() => eliminar(s._id)}>Eliminar</button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+      <div className="tarjeta sin-relleno">
+        {servicios.length === 0 ? (
+          <p className="vacio">Todavía no hay servicios.</p>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>Servicio</th>
+                <th>Duración</th>
+                <th>Precio</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {servicios.map((s) => (
+                <tr key={s._id} className={editandoId === s._id ? 'seleccionada' : ''}>
+                  <td>
+                    <strong>{s.nombre}</strong>
+                    <span className="secundario-texto recorte">{s.descripcion}</span>
+                  </td>
+                  <td>{s.duracion} min</td>
+                  <td>{formatoPrecio(s.precio)}</td>
+                  <td className="acciones-fila">
+                    <button className="secundario" onClick={() => editar(s)}>Editar</button>
+                    <button className="peligro" onClick={() => eliminar(s._id)}>Eliminar</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </>
   )
 }
 

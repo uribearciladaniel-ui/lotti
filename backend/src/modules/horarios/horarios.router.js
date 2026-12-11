@@ -6,13 +6,14 @@ import {
     actualizarHorario,
     eliminarHorario
 } from './horarios.controller.js';
+import { verificarAutenticacion } from '../usuarios/usuarios.middleware.js';
 
 const router = Router();
 
 router.get('/', listadoHorarios);
 router.get('/:id', obtenerHorarioPorId);
-router.post('/', crearHorario);
-router.put('/:id', actualizarHorario);
-router.delete('/:id', eliminarHorario);
+router.post('/', verificarAutenticacion, crearHorario);
+router.put('/:id', verificarAutenticacion, actualizarHorario);
+router.delete('/:id', verificarAutenticacion, eliminarHorario);
 
 export default router;

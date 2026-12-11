@@ -7,6 +7,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
+      '/auth': API,
       '/servicios': API,
       '/clientes': API,
       '/horarios': API,

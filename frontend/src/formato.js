@@ -13,6 +13,12 @@ export function fechaHoy() {
   return aTexto(new Date())
 }
 
+export function moverFecha(texto, dias) {
+  const fecha = aFecha(texto)
+  fecha.setDate(fecha.getDate() + dias)
+  return aTexto(fecha)
+}
+
 export function semanaDe(texto) {
   const lunes = aFecha(texto)
   lunes.setDate(lunes.getDate() - ((lunes.getDay() + 6) % 7))
@@ -26,8 +32,16 @@ export function formatoFecha(texto) {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
-    year: 'numeric',
   })
+}
+
+export function partesFecha(texto) {
+  const fecha = aFecha(texto)
+  return {
+    dia: fecha.getDate(),
+    mes: fecha.toLocaleDateString('es-CO', { month: 'short' }).replace('.', ''),
+    semana: fecha.toLocaleDateString('es-CO', { weekday: 'short' }).replace('.', ''),
+  }
 }
 
 export function formatoPrecio(valor) {

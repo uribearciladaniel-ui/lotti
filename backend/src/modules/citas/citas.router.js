@@ -6,11 +6,19 @@ import {
     actualizarCita,
     eliminarCita
 } from './citas.controller.js';
+import { verificarAutenticacion } from '../usuarios/usuarios.middleware.js';
 
 const router = Router();
 
-router.get('/', listadoCitas);
-router.get('/:id', obtenerCitaPorId);
+function autenticarSinCliente(req, res, next) {
+    if (req.query.cliente_id) {
+        return next();
+    }
+    return verificarAutenticacion(req, res, next);
+}
+
+router.get('/', autenticarSinCliente, listadoCitas);
+router.get('/:id', verificarAutenticacion, obtenerCitaPorId);
 router.post('/', crearCita);
 router.put('/:id', actualizarCita);
 router.delete('/:id', eliminarCita);

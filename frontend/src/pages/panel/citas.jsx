@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../api'
-import { fechaHoy, semanaDe, formatoFecha } from '../../formato'
+import { fechaHoy, semanaDe, moverFecha, formatoFecha, partesFecha, formatoPrecio } from '../../formato'
+import { exito, error } from '../../avisos'
+import Aviso from '../../components/aviso'
+import Modal from '../../components/modal'
 import FormularioCita from '../../components/formularioCita'
+import { Reloj } from '../../components/iconos'
 
 function Citas() {
   const [citas, setCitas] = useState([])
@@ -10,10 +14,11 @@ function Citas() {
   const [fecha, setFecha] = useState(fechaHoy)
   const [rango, setRango] = useState('dia')
   const [reprogramando, setReprogramando] = useState(null)
-  const [mensaje, setMensaje] = useState('')
+  const [aviso, setAviso] = useState(null)
+
+  const { desde, hasta } = rango === 'dia' ? { desde: fecha, hasta: fecha } : semanaDe(fecha)
 
   async function cargar() {
-    const { desde, hasta } = rango === 'dia' ? { desde: fecha, hasta: fecha } : semanaDe(fecha)
     try {
       const [listaCitas, listaServicios, listaHorarios] = await Promise.all([
         api(`/citas?desde=${desde}&hasta=${hasta}`),
@@ -23,8 +28,8 @@ function Citas() {
       setCitas(listaCitas)
       setServicios(listaServicios)
       setHorarios(listaHorarios)
-    } catch (error) {
-      setMensaje(error.message)
+    } catch (e) {
+      setAviso(error(e.message))
     }
   }
 
@@ -38,10 +43,10 @@ function Citas() {
     try {
       await api(`/citas/${reprogramando._id}`, 'PUT', form)
       setReprogramando(null)
-      setMensaje('Cita reprogramada')
+      setAviso(exito('Cita reprogramada'))
       cargar()
-    } catch (error) {
-      setMensaje(error.message)
+    } catch (e) {
+      setAviso(error(e.message))
     }
   }
 
@@ -49,73 +54,88 @@ function Citas() {
     if (!confirm('¿Cancelar esta cita?')) return
     try {
       await api(`/citas/${id}`, 'DELETE')
-      setMensaje('Cita cancelada')
+      setAviso(exito('Cita cancelada, el horario quedó libre'))
       cargar()
-    } catch (error) {
-      setMensaje(error.message)
+    } catch (e) {
+      setAviso(error(e.message))
     }
   }
 
+  const titulo = rango === 'dia'
+    ? formatoFecha(desde)
+    : `${formatoFecha(desde)} al ${formatoFecha(hasta)}`
+
   return (
-    <div>
-      <form onSubmit={(e) => e.preventDefault()}>
-        <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
-        <select value={rango} onChange={(e) => setRango(e.target.value)}>
-          <option value="dia">Del día</option>
-          <option value="semana">De la semana</option>
-        </select>
-      </form>
+    <>
+      <div className="titulo-seccion">
+        <h2>Citas</h2>
+        <p className="capital">{titulo}</p>
+      </div>
 
-      {reprogramando && (
-        <FormularioCita
-          key={reprogramando._id}
-          servicios={servicios}
-          horarios={[...horarios, { fecha: reprogramando.fecha, hora: reprogramando.hora }]}
-          inicial={{
-            servicio_id: reprogramando.servicio_id?._id ?? '',
-            fecha: reprogramando.fecha,
-            hora: reprogramando.hora,
-          }}
-          textoBoton="Reprogramar"
-          alGuardar={reprogramar}
-          alCancelar={() => setReprogramando(null)}
-        />
-      )}
+      <div className="barra-herramientas">
+        <div className="segmentos">
+          <button className={rango === 'dia' ? 'activo' : ''} onClick={() => setRango('dia')}>Día</button>
+          <button className={rango === 'semana' ? 'activo' : ''} onClick={() => setRango('semana')}>Semana</button>
+        </div>
+        <div className="navegar-fecha">
+          <button className="secundario" onClick={() => setFecha(moverFecha(fecha, rango === 'dia' ? -1 : -7))} aria-label="Anterior">‹</button>
+          <input type="date" value={fecha} onChange={(e) => e.target.value && setFecha(e.target.value)} />
+          <button className="secundario" onClick={() => setFecha(moverFecha(fecha, rango === 'dia' ? 1 : 7))} aria-label="Siguiente">›</button>
+          <button className="secundario" onClick={() => setFecha(fechaHoy())}>Hoy</button>
+        </div>
+      </div>
 
-      {mensaje && <p className="mensaje">{mensaje}</p>}
+      <Aviso aviso={aviso} alCerrar={() => setAviso(null)} />
 
       {citas.length === 0 ? (
-        <p className="descripcion">No hay citas en este periodo.</p>
+        <div className="tarjeta vacio">No hay citas en este periodo.</div>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>Fecha</th>
-              <th>Hora</th>
-              <th>Cliente</th>
-              <th>Teléfono</th>
-              <th>Servicio</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {citas.map((c) => (
-              <tr key={c._id}>
-                <td>{formatoFecha(c.fecha)}</td>
-                <td>{c.hora}</td>
-                <td>{c.cliente_id?.nombre ?? 'Sin cliente'}</td>
-                <td>{c.cliente_id?.telefono ?? ''}</td>
-                <td>{c.servicio_id?.nombre ?? 'Sin servicio'}</td>
-                <td>
-                  <button onClick={() => setReprogramando(c)}>Reprogramar</button>
-                  <button className="eliminar" onClick={() => cancelar(c._id)}>Cancelar</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="lista-citas">
+          {citas.map((c) => {
+            const { dia, mes, semana } = partesFecha(c.fecha)
+            return (
+              <article key={c._id} className="cita">
+                <div className="hoja-calendario">
+                  <small>{semana}</small>
+                  <strong>{dia}</strong>
+                  <small>{mes}</small>
+                </div>
+                <div className="cita-info">
+                  <h3><Reloj /> {c.hora} · {c.servicio_id?.nombre ?? 'Servicio eliminado'}</h3>
+                  <p>{c.cliente_id?.nombre ?? 'Cliente eliminado'} · {c.cliente_id?.telefono}</p>
+                  {c.servicio_id && (
+                    <p className="secundario-texto">
+                      {c.servicio_id.duracion} min · {formatoPrecio(c.servicio_id.precio)}
+                    </p>
+                  )}
+                </div>
+                <div className="acciones">
+                  <button className="secundario" onClick={() => setReprogramando(c)}>Reprogramar</button>
+                  <button className="peligro" onClick={() => cancelar(c._id)}>Cancelar</button>
+                </div>
+              </article>
+            )
+          })}
+        </div>
       )}
-    </div>
+
+      {reprogramando && (
+        <Modal titulo="Reprogramar cita" alCerrar={() => setReprogramando(null)}>
+          <FormularioCita
+            servicios={servicios}
+            horarios={[...horarios, { fecha: reprogramando.fecha, hora: reprogramando.hora }]}
+            inicial={{
+              servicio_id: reprogramando.servicio_id?._id ?? '',
+              fecha: reprogramando.fecha,
+              hora: reprogramando.hora,
+            }}
+            textoBoton="Guardar cambios"
+            alGuardar={reprogramar}
+            alCancelar={() => setReprogramando(null)}
+          />
+        </Modal>
+      )}
+    </>
   )
 }
 

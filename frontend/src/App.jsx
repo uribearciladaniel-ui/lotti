@@ -3,10 +3,10 @@ import Catalogo from './pages/catalogo'
 import Agendar from './pages/agendar'
 import MisCitas from './pages/misCitas'
 import Panel from './pages/panel'
+import { Hoja } from './components/iconos'
 
 const paginas = {
   catalogo: 'Catálogo',
-  agendar: 'Agendar cita',
   misCitas: 'Mis citas',
   panel: 'Panel',
 }
@@ -30,17 +30,20 @@ function App() {
     setCliente(datos)
   }
 
-  function agendarServicio(id) {
+  function agendarServicio(id = '') {
     setServicioElegido(id)
     setActual('agendar')
   }
 
   return (
     <>
-      <header>
+      <header className="encabezado">
         <div className="contenedor barra">
-          <h1>Lotti</h1>
-          <nav>
+          <button className="marca" onClick={() => setActual('catalogo')}>
+            <Hoja />
+            Lotti
+          </button>
+          <nav className="menu">
             {Object.entries(paginas).map(([clave, titulo]) => (
               <button
                 key={clave}
@@ -50,14 +53,16 @@ function App() {
                 {titulo}
               </button>
             ))}
+            <button className="agendar" onClick={() => agendarServicio()}>Agendar cita</button>
           </nav>
         </div>
       </header>
 
-      <main className="contenedor">
+      <main className="contenedor contenido">
         {actual === 'catalogo' && <Catalogo alAgendar={agendarServicio} />}
         {actual === 'agendar' && (
           <Agendar
+            key={servicioElegido}
             cliente={cliente}
             alRegistrar={guardarCliente}
             servicioInicial={servicioElegido}
