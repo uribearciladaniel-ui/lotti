@@ -1,6 +1,16 @@
 import mongoose from 'mongoose';
 import * as citasService from './citas.services.js';
 import { responder, esFecha, esHora } from '../../utils/respuesta.js';
+import { esAdmin } from '../usuarios/usuarios.middleware.js';
+
+// La administradora puede ver cualquier cita; un cliente solo las suyas
+function puedeVerCita(req, cita) {
+    if (esAdmin(req)) {
+        return true;
+    }
+    const duenoId = cita.cliente_id?._id ?? cita.cliente_id;
+    return String(duenoId) === String(req.usuario.id);
+}
 
 function validarDatosCita(datos) {
     if (typeof datos.servicio_id !== 'string' || !mongoose.isValidObjectId(datos.servicio_id)) {
@@ -34,7 +44,8 @@ function esDuplicado(error) {
 
 export async function listadoCitas(req, res) {
     try {
-        const { cliente_id, desde, hasta } = req.query;
+        const { desde, hasta } = req.query;
+        const cliente_id = esAdmin(req) ? req.query.cliente_id : req.usuario.id;
         if (cliente_id && !mongoose.isValidObjectId(cliente_id)) {
             return responder(res, 400, 'Ingresa un ID de cliente válido');
         }
@@ -58,7 +69,7 @@ export async function obtenerCitaPorId(req, res) {
         }
 
         const cita = await citasService.obtenerCitaPorId(id);
-        if (!cita) {
+        if (!cita || !puedeVerCita(req, cita)) {
             return responder(res, 404, 'Cita no encontrada');
         }
 
@@ -71,7 +82,9 @@ export async function obtenerCitaPorId(req, res) {
 
 export async function crearCita(req, res) {
     try {
-        const { cliente_id, servicio_id, fecha, hora } = req.body ?? {};
+        const { servicio_id, fecha, hora } = req.body ?? {};
+        // Un cliente solo puede agendar a su nombre: el ID sale de su token, no del body
+        const cliente_id = esAdmin(req) ? req.body?.cliente_id : String(req.usuario.id);
         if (typeof cliente_id !== 'string' || !mongoose.isValidObjectId(cliente_id)) {
             return responder(res, 400, 'Ingresa un ID de cliente válido');
         }
@@ -117,7 +130,7 @@ export async function actualizarCita(req, res) {
         }
 
         const citaActual = await citasService.obtenerCitaPorId(id);
-        if (!citaActual) {
+        if (!citaActual || !puedeVerCita(req, citaActual)) {
             return responder(res, 404, 'La cita no fue encontrada');
         }
 
@@ -142,6 +155,11 @@ export async function eliminarCita(req, res) {
         const { id } = req.params;
         if (!mongoose.isValidObjectId(id)) {
             return responder(res, 400, 'Ingresa un ID de cita válido');
+        }
+
+        const cita = await citasService.obtenerCitaPorId(id);
+        if (!cita || !puedeVerCita(req, cita)) {
+            return responder(res, 404, 'La cita no fue encontrada');
         }
 
         const eliminado = await citasService.eliminarCita(id);

@@ -1,5 +1,7 @@
 export async function api(ruta, metodo = 'GET', body) {
-  const token = localStorage.getItem('token')
+  // Sesión de la administradora o, si no hay, la del cliente registrado
+  const tokenAdmin = localStorage.getItem('token')
+  const token = tokenAdmin || localStorage.getItem('tokenCliente')
 
   const opciones = {
     method: metodo,
@@ -18,8 +20,13 @@ export async function api(ruta, metodo = 'GET', body) {
   const json = await res.json()
 
   if (res.status === 401 && token) {
-    localStorage.removeItem('token')
-    localStorage.removeItem('usuario')
+    if (tokenAdmin) {
+      localStorage.removeItem('token')
+      localStorage.removeItem('usuario')
+    } else {
+      localStorage.removeItem('tokenCliente')
+      localStorage.removeItem('cliente')
+    }
     window.location.reload()
   }
 

@@ -1,6 +1,12 @@
 import mongoose from 'mongoose';
 import * as clientesService from './clientes.services.js';
 import { responder, esTexto } from '../../utils/respuesta.js';
+import { esAdmin } from '../usuarios/usuarios.middleware.js';
+import { generarTokenCliente } from '../usuarios/usuarios.services.js';
+
+function soloDigitos(telefono) {
+    return String(telefono ?? '').replace(/\D/g, '');
+}
 
 function validarDatosCliente(datos) {
     if (!esTexto(datos.nombre) || datos.nombre.trim().length < 3 || datos.nombre.trim().length > 200) {
@@ -60,12 +66,24 @@ export async function crearCliente(req, res) {
             return responder(res, 400, errorValidacion);
         }
 
-        if (await clientesService.existeCorreo(datos.correo)) {
-            return responder(res, 409, 'Ya existe un cliente registrado con ese correo');
+        // Si el cliente ya existe (por ejemplo, en otro dispositivo), se recupera su sesión
+        // solo cuando el correo y el teléfono coinciden con los registrados
+        const existente = await clientesService.obtenerClientePorCorreo(datos.correo);
+        if (existente) {
+            if (soloDigitos(existente.telefono) !== soloDigitos(datos.telefono)) {
+                return responder(res, 409, 'Ya existe un cliente con ese correo y otro teléfono');
+            }
+            return responder(res, 200, 'Bienvenida de nuevo', {
+                cliente: existente,
+                token: generarTokenCliente(existente)
+            });
         }
 
         const cliente = await clientesService.crearCliente(datosCliente(datos));
-        responder(res, 201, 'Cliente registrado correctamente', cliente);
+        responder(res, 201, 'Cliente registrado correctamente', {
+            cliente,
+            token: generarTokenCliente(cliente)
+        });
     } catch (error) {
         console.error('Error al registrar el cliente:', error);
         responder(res, 500, 'Error al registrar el cliente');
@@ -77,6 +95,11 @@ export async function actualizarCliente(req, res) {
         const { id } = req.params;
         if (!mongoose.isValidObjectId(id)) {
             return responder(res, 400, 'Ingresa un ID de cliente válido');
+        }
+
+        // Un cliente solo puede editar sus propios datos
+        if (!esAdmin(req) && id !== String(req.usuario.id)) {
+            return responder(res, 403, 'Solo puedes modificar tus propios datos');
         }
 
         const datos = req.body ?? {};

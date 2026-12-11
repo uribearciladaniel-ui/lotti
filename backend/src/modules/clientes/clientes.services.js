@@ -9,6 +9,10 @@ export async function obtenerClientePorId(id) {
     return Clientes.findById(id);
 }
 
+export async function obtenerClientePorCorreo(correo) {
+    return Clientes.findOne({ correo: correo.trim().toLowerCase() });
+}
+
 export async function existeCorreo(correo, idExcluido) {
     const filtro = { correo: correo.trim().toLowerCase() };
     if (idExcluido) {

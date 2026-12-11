@@ -22,9 +22,17 @@ export async function verificarPassword(password, hash) {
 
 export function generarToken(usuario) {
     return jwt.sign(
-        { id: usuario._id, email: usuario.email },
+        { id: usuario._id, email: usuario.email, rol: 'admin' },
         process.env.JWT_SECRET,
         { expiresIn: '8h' }
+    );
+}
+
+export function generarTokenCliente(cliente) {
+    return jwt.sign(
+        { id: cliente._id, rol: 'cliente' },
+        process.env.JWT_SECRET,
+        { expiresIn: '30d' }
     );
 }
 

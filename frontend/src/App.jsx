@@ -13,7 +13,7 @@ const paginas = {
 
 function clienteGuardado() {
   const cliente = localStorage.getItem('cliente')
-  return cliente ? JSON.parse(cliente) : null
+  return cliente && localStorage.getItem('tokenCliente') ? JSON.parse(cliente) : null
 }
 
 function App() {
@@ -26,6 +26,7 @@ function App() {
       localStorage.setItem('cliente', JSON.stringify(datos))
     } else {
       localStorage.removeItem('cliente')
+      localStorage.removeItem('tokenCliente')
     }
     setCliente(datos)
   }

@@ -8,7 +8,7 @@ Lotti es una aplicación web para un negocio de masajes independiente. Antes las
 
 **Clientes**
 - Ver el catálogo de masajes con su duración y precio.
-- Registrarse con nombre, teléfono y correo.
+- Registrarse con nombre, teléfono y correo. Al registrarse recibe una sesión propia, y en otro dispositivo la recupera con el mismo correo y teléfono.
 - Agendar una cita eligiendo servicio, fecha y una hora disponible.
 - Ver sus citas, reprogramarlas o cancelarlas.
 
@@ -28,7 +28,7 @@ Lotti es una aplicación web para un negocio de masajes independiente. Antes las
 | Frontend | React 19, Vite |
 | Backend | Node.js, Express 5, API REST |
 | Base de datos | MongoDB con Mongoose |
-| Autenticación | JWT y contraseñas con bcrypt |
+| Autenticación | JWT con roles (admin y cliente) y contraseñas con bcrypt |
 
 **Arquitectura:** cliente-servidor. El frontend en React hace peticiones a la API REST de Express, que responde en JSON. En desarrollo, Vite redirige las rutas de la API al backend (`localhost:3000`).
 
@@ -58,13 +58,21 @@ lotti/
 
 Todas las respuestas tienen la forma `{ statusCode, success, message, data }`.
 
-| Recurso | Rutas | Requiere login |
-|---------|-------|----------------|
-| Auth | `POST /auth/login` | No |
-| Servicios | `GET` · `GET /:id` · `POST` · `PUT /:id` · `DELETE /:id` | Solo para crear, editar y borrar |
-| Clientes | `GET` · `GET /:id` · `POST` · `PUT /:id` · `DELETE /:id` | Para listar, ver y borrar |
-| Horarios | `GET` · `GET /:id` · `POST` · `PUT /:id` · `DELETE /:id` | Solo para crear, editar y borrar |
-| Citas | `GET` (`?cliente_id=`, `?desde=`, `?hasta=`) · `GET /:id` · `POST` · `PUT /:id` · `DELETE /:id` | Para listar todas y ver una |
+| Recurso | Público | Cliente (solo lo suyo) | Solo admin |
+|---------|---------|------------------------|------------|
+| Auth | `POST /auth/login` | | |
+| Servicios | `GET` · `GET /:id` | | `POST` · `PUT /:id` · `DELETE /:id` |
+| Horarios | `GET` · `GET /:id` | | `POST` · `PUT /:id` · `DELETE /:id` |
+| Clientes | `POST` (registro, devuelve token) | `PUT /:id` | `GET` · `GET /:id` · `DELETE /:id` |
+| Citas | | `GET` · `GET /:id` · `POST` · `PUT /:id` · `DELETE /:id` | Todo, más los filtros `?cliente_id=`, `?desde=` y `?hasta=` |
+
+## Seguridad
+
+- **Dos roles en el JWT.** La administradora inicia sesión con correo y contraseña (token de 8 horas). El cliente recibe su propio token al registrarse (30 días).
+- **Cada cliente solo accede a lo suyo.** Para un cliente, el backend toma su ID del token y no del body ni de la URL. Así no puede ver, agendar, reprogramar ni cancelar citas de otra persona, ni editar datos ajenos. Si la cita es de otra persona, la API responde `404` para no revelar que existe.
+- **Rutas de administración cerradas.** Un token de cliente recibe `403` en cualquier ruta de la admin.
+- **Contraseñas** guardadas con bcrypt, y el servidor no arranca sin un `JWT_SECRET` propio.
+- **Límite conocido:** un cliente que vuelve desde otro dispositivo recupera su sesión con correo y teléfono, que no es una contraseña. Para un negocio pequeño es un balance razonable. El siguiente paso sería un código de verificación por correo o WhatsApp.
 
 ## Cómo correrlo
 
@@ -74,7 +82,7 @@ Necesitas Node.js 20.6 o superior y una base de datos MongoDB, local o en MongoD
 # 1. Backend
 cd backend
 npm install
-cp .env.example .env        # y completa MONGO_URI y JWT_SECRET
+cp .env.example .env        # completa MONGO_URI y pon un JWT_SECRET largo y propio
 npm run crear-admin -- "Nombre" admin@correo.com contraseña123
 npm run dev                 # http://localhost:3000
 
@@ -104,6 +112,7 @@ Tipografías: **Fraunces** para los títulos y **DM Sans** para el texto.
 
 - **Stack:** React 19 + Vite · Node.js + Express 5 REST API · MongoDB/Mongoose · JWT auth with bcrypt-hashed passwords
 - **Four CRUD modules:** services, clients, time slots, and appointments, plus admin login
+- **Role-based JWT auth:** customers get their own token when they register. The API takes their ID from the token, never from the request, so they can only see, book, reschedule, or cancel their own appointments. Admin-only routes return `403` to customer tokens.
 - **Business rules:** appointments only go into time slots the admin created. Double bookings are blocked twice, by a `409` response and by a unique MongoDB index. Cancelling an appointment frees its slot.
 - **Architecture:** modular backend, where each resource has its own model, service, controller, and router, with a consistent JSON response format.
 

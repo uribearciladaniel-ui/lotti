@@ -20,7 +20,9 @@ function Registro({ alRegistrar }) {
   async function registrar(e) {
     e.preventDefault()
     try {
-      alRegistrar(await api('/clientes', 'POST', form))
+      const { cliente, token } = await api('/clientes', 'POST', form)
+      localStorage.setItem('tokenCliente', token)
+      alRegistrar(cliente)
     } catch (err) {
       setAviso(error(err.message))
     }
@@ -30,7 +32,7 @@ function Registro({ alRegistrar }) {
     <section className="tarjeta registro">
       <span className="etiqueta">Antes de continuar</span>
       <h2>Regístrate</h2>
-      <p className="descripcion">Necesitamos tus datos de contacto para agendar tus citas y avisarte de cualquier cambio.</p>
+      <p className="descripcion">Necesitamos tus datos de contacto para agendar tus citas y avisarte de cualquier cambio. Si ya te registraste antes, escribe el mismo correo y teléfono.</p>
 
       <form className="campos" onSubmit={registrar}>
         <label>

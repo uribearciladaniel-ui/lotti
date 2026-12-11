@@ -6,21 +6,16 @@ import {
     actualizarCita,
     eliminarCita
 } from './citas.controller.js';
-import { verificarAutenticacion } from '../usuarios/usuarios.middleware.js';
+import { verificarSesion } from '../usuarios/usuarios.middleware.js';
 
 const router = Router();
 
-function autenticarSinCliente(req, res, next) {
-    if (req.query.cliente_id) {
-        return next();
-    }
-    return verificarAutenticacion(req, res, next);
-}
 
-router.get('/', autenticarSinCliente, listadoCitas);
-router.get('/:id', verificarAutenticacion, obtenerCitaPorId);
-router.post('/', crearCita);
-router.put('/:id', actualizarCita);
-router.delete('/:id', eliminarCita);
+// La administradora ve y gestiona todas las citas; un cliente solo las suyas
+router.get('/', verificarSesion, listadoCitas);
+router.get('/:id', verificarSesion, obtenerCitaPorId);
+router.post('/', verificarSesion, crearCita);
+router.put('/:id', verificarSesion, actualizarCita);
+router.delete('/:id', verificarSesion, eliminarCita);
 
 export default router;
